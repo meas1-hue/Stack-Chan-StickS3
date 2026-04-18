@@ -12,7 +12,8 @@
     "./ble/manifest_ble.json",
     "./dialogues/manifest_dialogue.json",
     "./led/manifest_led.json",
-    "./renderers-piu/manifest_renderer_piu.json",
+    "./renderers/manifest_renderer.json",
+    "./renderers-m5stick/manifest_renderer_c3.json",
     "./services/manifest_service.json",
     "./speeches/manifest_speech.json",
     "./transcriptions/manifest_transcription.json",
@@ -121,6 +122,42 @@
         "serial": {
           "transmit": 7,
           "receive": 6
+        },
+        "virtualButton": false
+      }
+    },
+    "esp32/m5stick_c3": {
+      "creation": {
+        "static": 64000,
+        "chunk": {
+          "initial": 1024,
+          "incremental": 256
+        },
+        "heap": {
+          "initial": 128,
+          "incremental": 32
+        },
+        "stack": 256,
+        "keys": {
+          "available": 256
+        }
+      },
+      "config": {
+        "driver": {
+          "type": "none",
+          "panId": 0,
+          "tiltId": 0
+        },
+        "renderer": {
+          "type": "simple"
+        },
+        "tts": {
+          "sampleRate": 24000,
+          "useRemote": true
+        },
+        "serial": {
+          "transmit": -1,
+          "receive": -1
         },
         "virtualButton": false
       }

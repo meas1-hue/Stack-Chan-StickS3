@@ -1,0 +1,16 @@
+--- a/stackchan/main.ts
++++ b/stackchan/main-c3-update.patch
+@@ -1,6 +1,7 @@
+ import config from 'mc/config'
+ import Modules from 'modules'
+ import { Robot, type Driver, type TTS, type Renderer } from 'robot'
++import { Renderer as M5StickRenderer } from 'renderer-m5stick/renderer-simple-c3'
+ import { RS30XDriver } from 'rs30x-driver'
+ import { SCServoDriver } from 'scservo-driver'
+ import { PWMServoDriver } from 'sg90-driver'
+@@ -61,6 +62,7 @@ function createRobot() {
+     ['dog', DogFaceRenderer],
+     ['simple', SimpleRenderer],
+     ['small-face', SmallFaceRenderer],
++    ['m5stick-c3', M5StickRenderer],
+   ])

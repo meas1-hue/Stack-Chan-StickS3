@@ -1,0 +1,68 @@
+name: Build M5Stick C3 Firmware
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: |
+        cd firmware
+        npm ci
+        
+    - name: Install Moddable SDK v8.0.3
+      run: |
+        wget -q https://github.com/Moddable-OpenSource/moddable-sdk/archive/refs/tags/v8.0.3.tar.gz -O /tmp/sdk.tar.gz
+        tar -xzf /tmp/sdk.tar.gz -C $(pwd)/node_modules --strip-components=1
+        
+    - name: Install ESP-IDF v5.3 (for ESP32-C3)
+      uses: espressif/idf-github-action@v2
+      with:
+        idf-version: '5.3'
+        
+    - name: Build for M5Stick C3
+      run: |
+        cd firmware
+        export NODE_PATH=$(pwd)/node_modules
+        npm_config_target=esp32/m5stick_c3 npm run build
+        
+    - name: Upload build artifacts  
+      uses: actions/upload-artifact@v4
+      with:
+        name: m5stick-c3-firmware-build
+        path: firmware/build/
+
+  deploy-guide:
+    needs: build
+    runs-on: ubuntu-latest
+    
+    steps:
+    - run: |
+        echo "=============================================="
+        echo "M5Stick C3 Build Successful!"
+        echo "=============================================="
+        echo ""
+        echo "Next Steps (Manual Flash Required):"
+        echo "1. Download the build artifact from GitHub Actions"
+        echo "2. Connect M5Stick C3 to your computer via USB"
+        echo "3. Install esptool.py: pip install esptool"
+        echo "4. Find device address: esptool.py --list"
+        echo "5. Flash firmware:"
+        echo "   esptool.py --port /dev/ttyUSB0 write_flash 0x1000 build/..."
+        echo ""
+        echo "Or use the provided deployment script once Moddable SDK is installed."
+

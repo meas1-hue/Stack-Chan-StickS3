@@ -1,10 +1,7 @@
 import config from 'mc/config'
 import Modules from 'modules'
 import { Robot, type Driver, type TTS, type Renderer } from 'robot'
-import { RS30XDriver } from 'rs30x-driver'
-import { SCServoDriver } from 'scservo-driver'
-import { PWMServoDriver } from 'sg90-driver'
-import { DynamixelDriver } from 'dynamixel-driver'
+// M5Stick C3: Only NoneDriver (no servos on this device)
 import { NoneDriver } from 'none-driver'
 import { TTS as LocalTTS } from 'tts-local'
 import { TTS as RemoteTTS } from 'tts-remote'
@@ -13,9 +10,9 @@ import { TTS as VoiceVoxWebTTS } from 'tts-voicevox-web'
 import { TTS as ElevenLabsTTS } from 'tts-elevenlabs'
 import { TTS as OpenAITTS } from 'tts-openai'
 import defaultMod, { type StackchanMod } from 'default-mods/mod'
-import { Renderer as SimpleRenderer } from 'renderer-simple'
-import { Renderer as DogFaceRenderer } from 'renderer-dog'
-import { Renderer as SmallFaceRenderer } from 'renderer-small'
+// M5Stick C3: Custom OLED renderers for 128x32 display
+import { Renderer as M5StickRenderer } from 'renderer-m5stick/renderer-simple-c3'
+import { Renderer as M5StickSmallRenderer } from 'renderer-m5stick/renderer-small-c3'
 import { NetworkService } from 'network-service'
 import Touch from 'touch'
 import Microphone from 'microphone'
@@ -42,13 +39,11 @@ class SimButton {
 }
 
 function createRobot() {
+  // M5Stick C3: Only NoneDriver available (no servos/actuators)
   const drivers = new Map<string, new (param: unknown) => Driver>([
-    ['scservo', SCServoDriver],
-    ['dynamixel', DynamixelDriver],
-    ['pwm', PWMServoDriver],
-    ['rs30x', RS30XDriver],
     ['none', NoneDriver],
   ])
+  
   const ttsEngines = new Map<string, new (param: unknown) => TTS>([
     ['local', LocalTTS],
     ['remote', RemoteTTS],
@@ -57,109 +52,47 @@ function createRobot() {
     ['elevenlabs', ElevenLabsTTS],
     ['openai', OpenAITTS],
   ])
+  
   const renderers = new Map<string, new (param: unknown) => Renderer>([
-    ['dog', DogFaceRenderer],
-    ['simple', SimpleRenderer],
-    ['small-face', SmallFaceRenderer],
+    // M5Stick C3 specific renderers for 128x32 OLED
+    ['m5stick-c3', M5StickRenderer],
+    ['m5stick-small', M5StickSmallRenderer],
   ])
 
   const errors: string[] = []
 
-  // Servo Driver
+  // Servo Driver - defaults to NoneDriver on M5Stick C3
   const driverPrefs = loadPreferences('driver')
-  const driverKey = driverPrefs.type ?? 'scservo'
+  const driverKey = driverPrefs.type ?? 'none'  // Changed from 'scservo' to 'none'
   const Driver = drivers.get(driverKey)
 
-  // TTS
-  const ttsPrefs = loadPreferences('tts')
-  const ttsKey = ttsPrefs.type ?? 'local'
-  const TTS = ttsEngines.get(ttsKey)
-
-  // Renderer
-  const rendererPrefs = loadPreferences('renderer')
-  const rendererKey = rendererPrefs.type ?? 'simple'
-  const Renderer = renderers.get(rendererKey)
-
-  if (!Driver || !TTS || !Renderer) {
-    for (const [key, klass] of [
-      [driverKey, Driver],
-      [ttsKey, TTS],
-      [rendererKey, Renderer],
-    ]) {
-      if (klass == null) {
-        errors.push(`type "${key}" does not exist`)
-      }
-    }
+  if (!Driver) {
+    errors.push(`type "${driverKey}" does not exist`)
     throw new Error(errors.join('\n'))
   }
 
   const driver = new Driver(driverPrefs)
+  
+  // TTS - defaults to remote on M5Stick C3 (saves local RAM)
+  const ttsPrefs = loadPreferences('tts')
+  const ttsKey = ttsPrefs.type ?? 'remote'  // Changed from 'local' to 'remote'
+  const TTS = ttsEngines.get(ttsKey)
+
+  if (!TTS) {
+    errors.push(`type "${ttsKey}" does not exist`)
+    throw new Error(errors.join('\n'))
+  }
+
+  // Renderer - defaults to m5stick-c3 on M5Stick C3
+  const rendererPrefs = loadPreferences('renderer')
+  const rendererKey = rendererPrefs.type ?? 'm5stick-c3'  // Changed from 'simple'
+  const Renderer = renderers.get(rendererKey)
+
+  if (!Renderer) {
+    errors.push(`type "${rendererKey}" does not exist`)
+    throw new Error(errors.join('\n'))
+  }
+
   const renderer = new Renderer(rendererPrefs)
   const tts = new TTS(ttsPrefs)
   const button = globalThis.button
-
-  const touch = config.Touch ? new Touch(config.Touch) : undefined
-  const microphone = Modules.has('embedded:io/audio/in') ? new Microphone() : undefined
-  const tone = new Tone({ volume: ttsPrefs.volume })
-
-  const configLed = loadPreferences('led')
-  const led = Object.fromEntries(
-    Object.entries(configLed).map(([key, config]) => [
-      key,
-      new Led(config as { pin: number; length?: number; order?: string }),
-    ]),
-  )
-
-  return new Robot({
-    driver,
-    renderer,
-    tts,
-    button,
-    touch,
-    tone,
-    microphone,
-    led,
-  })
-}
-
-async function checkAndConnectWiFi() {
-  const wifiPrefs = loadPreferences('wifi')
-  if (wifiPrefs.ssid == null || wifiPrefs.password == null) {
-    return
-  }
-  return new Promise<void>((resolve, reject) => {
-    globalThis.network = new NetworkService({
-      ssid: wifiPrefs.ssid,
-      password: wifiPrefs.password,
-    })
-    globalThis.network.connect(resolve, reject)
-  })
-}
-
-async function main() {
-  if (globalThis.Host?.Button && !globalThis.button) {
-    const { a, b, c } = globalThis.Host.Button
-    globalThis.button = {
-      ...(a && { a: new SimButton(a) }),
-      ...(b && { b: new SimButton(b) }),
-      ...(c && { c: new SimButton(c) }),
-    }
-  }
-  await asyncWait(100)
-  await checkAndConnectWiFi().catch((msg) => {
-    trace(`WiFi connection failed: ${msg}`)
-  })
-  let { onRobotCreated, onLaunch } = defaultMod
-  if (Modules.has('mod')) {
-    const mod = Modules.importNow('mod') as StackchanMod
-    onRobotCreated = mod.onRobotCreated ?? onRobotCreated
-    onLaunch = mod.onLaunch ?? onLaunch
-  }
-  const shouldRobotCreate = await (onLaunch?.() ?? true)
-  if (shouldRobotCreate) {
-    const robot = createRobot()
-    await onRobotCreated?.(robot, globalThis.device)
-  }
-}
-
-main()

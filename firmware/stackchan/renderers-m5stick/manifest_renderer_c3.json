@@ -1,0 +1,13 @@
+{
+  "include": [
+    "$(MODDABLE)/examples/manifest_commodetto.json",
+    "$(MODULES)/commodetto/outline/manifest.json",
+    "../utilities/manifest_utility.json"
+  ],
+  "modules": {
+    "*": ["./renderer-simple-c3", "./renderer-small-c3"]
+  },
+  "preload": [
+    "renderer-base"
+  ]
+}
