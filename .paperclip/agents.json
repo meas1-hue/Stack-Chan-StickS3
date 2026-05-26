@@ -1,0 +1,57 @@
+{
+  "agents": [
+    {
+      "name": "Claude",
+      "slug": "claude",
+      "title": "Engineering Lead",
+      "adapterType": "claude_local",
+      "adapterConfig": {
+        "command": "claude",
+        "cwd": ".",
+        "model": "claude-sonnet-4-6",
+        "env": {
+          "ANTHROPIC_API_KEY": "secret_ref:ANTHROPIC_API_KEY"
+        },
+        "timeoutSec": 900,
+        "graceSec": 15,
+        "maxTurnsPerRun": 10
+      },
+      "budget": {
+        "dailyLimitUsd": 10
+      }
+    },
+    {
+      "name": "OpenCode",
+      "slug": "opencode",
+      "title": "Code Assistant",
+      "adapterType": "opencode_local",
+      "adapterConfig": {
+        "command": "opencode",
+        "cwd": ".",
+        "timeoutSec": 600,
+        "graceSec": 15,
+        "maxTurnsPerRun": 15
+      },
+      "budget": {
+        "dailyLimitUsd": 5
+      }
+    },
+    {
+      "name": "Hermes",
+      "slug": "hermes",
+      "title": "Research & Coordination",
+      "adapterType": "hermes",
+      "adapterConfig": {
+        "command": "hermes",
+        "cwd": ".",
+        "timeoutSec": 600,
+        "graceSec": 15,
+        "singleQueryMode": true,
+        "sessionPersistence": true
+      },
+      "budget": {
+        "dailyLimitUsd": 5
+      }
+    }
+  ]
+}
